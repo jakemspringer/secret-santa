@@ -269,6 +269,25 @@ export class Drawing extends DurableObject {
       return view();
     }
 
+    if (path === "/api/admin/pairs" && request.method === "GET") {
+      if (!state.pairs) return fail(409, "Drawing is not locked yet.");
+      const issues = [];
+      const gifteeKeys = new Set();
+      const giverKeys = new Set(Object.keys(state.pairs));
+      for (const [k, giftee] of Object.entries(state.pairs)) {
+        const gk = key(giftee);
+        if (gifteeKeys.has(gk)) issues.push("Duplicate giftee: " + giftee);
+        gifteeKeys.add(gk);
+        if (k === gk) issues.push("Self-pair: " + giftee);
+      }
+      for (const n of state.names) {
+        if (!giverKeys.has(key(n))) issues.push("Missing giver: " + n);
+        if (!gifteeKeys.has(key(n))) issues.push("Missing giftee: " + n);
+      }
+      const list = state.names.map((n) => ({ from: n, to: state.pairs[key(n)] }));
+      return json({ valid: issues.length === 0, issues, pairs: list });
+    }
+
     return fail(404, "Not found");
   }
 }
