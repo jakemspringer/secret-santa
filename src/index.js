@@ -225,6 +225,50 @@ export class Drawing extends DurableObject {
       return view();
     }
 
+    if (path === "/api/admin/rename" && request.method === "POST") {
+      const fromRaw = String(body?.from ?? "").trim();
+      const toRaw = String(body?.to ?? "").trim().slice(0, 40);
+      if (!fromRaw || !toRaw) return fail(400, "Need from and to names.");
+      const fromKey = key(fromRaw);
+      const toKey = key(toRaw);
+      const idx = state.names.findIndex((n) => key(n) === fromKey);
+      if (idx === -1) return fail(404, "That name isn't in the drawing.");
+      if (state.names.some((n) => key(n) === toKey)) return fail(400, "That name is already on the list.");
+
+      // Update display name
+      state.names[idx] = toRaw;
+
+      // Update pairs keys and any giftee values that match the old name
+      if (state.pairs) {
+        const newPairs = {};
+        for (const [k, giftee] of Object.entries(state.pairs)) {
+          const newK = k === fromKey ? toKey : k;
+          const newGiftee = key(giftee) === fromKey ? toRaw : giftee;
+          newPairs[newK] = newGiftee;
+        }
+        state.pairs = newPairs;
+      }
+
+      // Move pin and fails if present
+      if (state.pins[fromKey]) {
+        state.pins[toKey] = state.pins[fromKey];
+        delete state.pins[fromKey];
+      }
+      if (state.fails[fromKey]) {
+        state.fails[toKey] = state.fails[fromKey];
+        delete state.fails[fromKey];
+      }
+
+      // Update exclusions
+      state.exclusions = state.exclusions.map(([a, b]) => [
+        key(a) === fromKey ? toRaw : a,
+        key(b) === fromKey ? toRaw : b,
+      ]);
+
+      await this.save(state);
+      return view();
+    }
+
     return fail(404, "Not found");
   }
 }
