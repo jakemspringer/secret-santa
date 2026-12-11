@@ -6,7 +6,12 @@ let adminKey = "";
 try { adminKey = sessionStorage.getItem(KEY) || ""; } catch {}
 
 function esc(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "&#39;" })[c]);
+  const amp = "&" + "amp;";
+  const lt = "&" + "lt;";
+  const gt = "&" + "gt;";
+  const quot = "&" + "quot;";
+  const apos = "&" + "#39;";
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": amp, "<": lt, ">": gt, '"': quot, "'": apos })[c]);
 }
 
 async function api(path, method = "GET", body) {
