@@ -6,7 +6,7 @@ let adminKey = "";
 try { adminKey = sessionStorage.getItem(KEY) || ""; } catch {}
 
 function esc(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&", "<": "<", ">": ">", '"': """, "'": "&#39;" })[c]);
 }
 
 async function api(path, method = "GET", body) {
@@ -78,6 +78,15 @@ function render(s, msg = "") {
 
     ${s.locked ? `
     <section class="card">
+      <h2>Rename</h2>
+      <p class="small">Fix a misspelled name. Keeps the same pair and PIN. Does not reshuffle.</p>
+      <div class="row">
+        <select id="rename-from" class="text" style="max-width:12rem">${s.names.map((n) => `<option>${esc(n)}</option>`).join("")}</select>
+        <input id="rename-to" class="text" placeholder="New name" style="max-width:12rem">
+        <button class="ghost" data-rename>Rename</button>
+      </div>
+    </section>
+    <section class="card">
       <h2>Forgot PIN</h2>
       <p class="small">Clears one person's PIN so they can set a new one. Their match stays the same.</p>
       <div class="row">
@@ -114,6 +123,11 @@ function render(s, msg = "") {
   });
   root.querySelector("[data-clear]")?.addEventListener("click", () =>
     run(() => api("/api/admin/clear-pin", "POST", { name: root.querySelector("#who").value })));
+  root.querySelector("[data-rename]")?.addEventListener("click", () =>
+    run(() => api("/api/admin/rename", "POST", {
+      from: root.querySelector("#rename-from").value,
+      to: root.querySelector("#rename-to").value.trim(),
+    })));
   root.querySelector("[data-reset]")?.addEventListener("click", () =>
     run(() => api("/api/admin/reset", "POST", { confirm: root.querySelector("#confirm").value.trim() })));
   root.querySelector("[data-out]").addEventListener("click", () => {
