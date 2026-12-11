@@ -92,6 +92,14 @@ function render(s, msg = "") {
       </div>
     </section>
     <section class="card">
+      <h2>Check pairings</h2>
+      <p class="small">Confirms the cycle is valid (no duplicates, everyone appears once). Full list is hidden until you click.</p>
+      <div class="row">
+        <button class="ghost" data-check>Check integrity</button>
+      </div>
+      <div id="pairs-result"></div>
+    </section>
+    <section class="card">
       <h2>Forgot PIN</h2>
       <p class="small">Clears one person's PIN so they can set a new one. Their match stays the same.</p>
       <div class="row">
@@ -133,6 +141,21 @@ function render(s, msg = "") {
       from: root.querySelector("#rename-from").value,
       to: root.querySelector("#rename-to").value.trim(),
     })));
+  root.querySelector("[data-check]")?.addEventListener("click", async () => {
+    const box = root.querySelector("#pairs-result");
+    try {
+      const data = await api("/api/admin/pairs");
+      const ok = data.valid ? "Cycle is valid. Every name appears exactly once as giver and giftee." : "Problems: " + data.issues.join(", ");
+      box.innerHTML = `<p class="small">${esc(ok)}</p><button class="ghost" data-reveal-pairs>Click to reveal full list</button><div id="pairs-list" hidden></div>`;
+      box.querySelector("[data-reveal-pairs]").addEventListener("click", () => {
+        const list = box.querySelector("#pairs-list");
+        list.hidden = false;
+        list.innerHTML = "<ul>" + data.pairs.map(p => `<li>${esc(p.from)} → ${esc(p.to)}</li>`).join("") + "</ul>";
+      });
+    } catch (e) {
+      if (e.message !== "auth") box.innerHTML = `<p class="error">${esc(e.message)}</p>`;
+    }
+  });
   root.querySelector("[data-reset]")?.addEventListener("click", () =>
     run(() => api("/api/admin/reset", "POST", { confirm: root.querySelector("#confirm").value.trim() })));
   root.querySelector("[data-out]").addEventListener("click", () => {
